@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة مهام فهد</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;color:#17324d}
+header{background:#102b46;color:white;padding:28px}
+main{max-width:900px;margin:auto;padding:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card,section{background:white;padding:18px;border-radius:14px;margin-bottom:15px}
+.card{text-align:center}
+strong{font-size:28px;color:#176e60}
+input,select,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #ddd}
+input,select{width:100%;margin:6px 0}
+button{background:#176e60;color:white;border:0;cursor:pointer}
+.task{border-bottom:1px solid #ddd;padding:15px 0}
+.task button{margin:8px 0 0 8px}
+.delete{background:#b91c1c}
+small{color:#64748b}
+progress{width:100%;accent-color:#176e60}
+</style>
+</head>
+<body>
+<header>
+<h1>إدارة مهام فهد</h1>
+<p>نظم مهامك وتابع إنجازاتك اليومية</p>
+</header>
+<main>
+<div class="cards">
+<div class="card">إجمالي المهام<br><strong id="total">0</strong></div>
+<div class="card">المكتملة<br><strong id="done">0</strong></div>
+<div class="card">المتأخرة<br><strong id="late">0</strong></div>
+</div>
+<section>
+<h3>نسبة الإنجاز <span id="rate">0%</span></h3>
+<progress id="progress" value="0" max="100"></progress>
+</section>
+<section>
+<h2>إضافة مهمة جديدة</h2>
+<input id="name" placeholder="اسم المهمة">
+<label>تاريخ الاستحقاق</label>
+<input id="date" type="date">
+<label>الأولوية</label>
+<select id="priority">
+<option>عادية</option>
+<option>متوسطة</option>
+<option>عاجلة</option>
+</select>
+<button onclick="add()">+ إضافة المهمة</button>
+</section>
+<section>
+<h2>قائمة المهام</h2>
+<div id="tasks"></div>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let tasks=JSON.parse(localStorage.getItem('fahadTasks')||'[]');
+
+function add(){
+ const name=el('name').value.trim();
+ if(!name)return alert('اكتب اسم المهمة');
+ tasks.push({
+ name:name,
+ date:el('date').value,
+ priority:el('priority').value,
+ done:false
+ });
+ el('name').value='';
+ el('date').value='';
+ render();
+}
+
+function render(){
+ localStorage.setItem('fahadTasks',JSON.stringify(tasks));
+ const now=new Date();
+ const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ const done=tasks.filter(t=>t.done).length;
+ const late=tasks.filter(t=>!t.done&&t.date&&t.date<today).length;
+ const rate=tasks.length?Math.round(done/tasks.length*100):0;
+ el('total').textContent=tasks.length;
+ el('done').textContent=done;
+ el('late').textContent=late;
+ el('rate').textContent=rate+'%';
+ el('progress').value=rate;
+ el('tasks').replaceChildren();
+ tasks.forEach((t,i)=>{
+ const div=document.createElement('div');
+ div.className='task';
+ const title=document.createElement('h3');
+ title.textContent=(t.done?'✓ ':'')+t.name;
+ const info=document.createElement('small');
+ info.textContent='الأولوية: '+t.priority+' | التاريخ: '+(t.date||'غير محدد');
+ const complete=document.createElement('button');
+ complete.textContent=t.done?'إعادة فتح':'تم الإنجاز';
+ complete.onclick=()=>{t.done=!t.done;render()};
+ const remove=document.createElement('button');
+ remove.className='delete';
+ remove.textContent='حذف';
+ remove.onclick=()=>{
+ if(confirm('هل تريد حذف المهمة؟')){
+ tasks.splice(i,1);render();
+ }};
+ div.append(title,info,document.createElement('br'),complete,remove);
+ el('tasks').append(div);
+ });
+}
+render();
+</script>
+</body>
+</html>
